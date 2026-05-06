@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FlexFund — Interactive Prototype</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Noto+Sans:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #e0e0e0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Roboto', sans-serif;
+      padding: 24px 16px 32px;
+      gap: 16px;
+    }
+    .proto-label {
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #666;
+      font-weight: 500;
+    }
+    .phone-wrapper {
+      background: #111;
+      border-radius: 54px;
+      padding: 14px;
+      box-shadow: 0 0 0 1px #2a2a2a, 0 40px 100px rgba(0,0,0,0.45);
+      position: relative;
+      flex-shrink: 0;
+    }
+    .phone-notch {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 126px;
+      height: 34px;
+      background: #111;
+      border-radius: 0 0 20px 20px;
+      z-index: 200;
+    }
+    .phone-viewport {
+      width: 375px;
+      height: 812px;
+      overflow-y: scroll;
+      overflow-x: hidden;
+      border-radius: 40px;
+      background: #f4f4f9;
+      position: relative;
+      scrollbar-width: none;
+    }
+    .phone-viewport::-webkit-scrollbar { display: none; }
+
+    .screen {
+      width: 375px;
+      position: relative;
+      display: none;
+      background: #f4f4f9;
+    }
+    .screen.active { display: block; }
+
+    .header-bg {
+      position: absolute;
+      left: 0; top: 0;
+      width: 375px; height: 62px;
+      background: linear-gradient(120deg, #6a0dad, #550a8a);
+      z-index: 0;
+    }
+    .nav-bg {
+      position: absolute;
+      left: 0;
+      width: 375px;
+      background: #0a0a0a;
+      z-index: 0;
+    }
+
+    /* Toggle switches */
+    input[type="checkbox"][role="switch"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 48px; height: 24px;
+      border-radius: 12px;
+      background: #d1d5db;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    input[type="checkbox"][role="switch"]:checked { background: #6a0dad; }
+    input[type="checkbox"][role="switch"]::before {
+      content: '';
+      position: absolute;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: white;
+      top: 3px; left: 3px;
+      transition: transform 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    input[type="checkbox"][role="switch"]:checked::before { transform: translateX(24px); }
+
+    button { cursor: pointer; border: none; outline: none; }
+    button:hover { opacity: 0.88; }
+    button:active { opacity: 0.7; transform: scale(0.98); }
+    .clickable { cursor: pointer; }
+    .clickable:hover { opacity: 0.75; }
+
+    .pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 420px;
+    }
+    .pill {
+      padding: 7px 16px;
+      border-radius: 20px;
+      border: 1.5px solid #6a0dad;
+      background: white;
+      color: #6a0dad;
+      font-size: 12px;
+      font-family: 'Roboto', sans-serif;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .pill:hover { background: #f0e0ff; }
+    .pill.active { background: #6a0dad; color: white; }
+
+    /* Success toast */
+    #toast {
+      position: fixed;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #16a34a;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 24px;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: 'Roboto', sans-serif;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      transition: transform 0.3s ease;
+      z-index: 9999;
+      pointer-events: none;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="proto-label">FlexFund · Interactive Prototype</div>
+
+  <div class="phone-wrapper">
+    <div class="phone-notch"></div>
+    <div class="phone-viewport" id="phone-viewport">
+
+      <!-- ═══════════════════════════════════════
+           DASHBOARD
+      ═══════════════════════════════════════ -->
+      <div id="screen-dashboard" class="screen active" style="height:1016px;">
+        <div class="header-bg"></div>
+        <div class="nav-bg" style="top:950px;height:66px;"></div>
+
+        <!-- Header -->
+        <div style="position:absolute;left:0;top:0;width:375px;height:61px;border-bottom:1px solid #550a8a;"></div>
+        <i class="fas fa-credit-card text-white absolute" style="left:15px;top:18px;font-size:18px;z-index:2;"></i>
+        <i class="fas fa-wallet text-white absolute" style="left:132px;top:20px;font-size:16px;z-index:2;"></i>
+        <p class="absolute font-bold text-white" style="left:156px;top:18px;font-size:18px;font-family:Roboto;z-index:2;">FlexFund</p>
+        <div class="absolute rounded-full bg-[#e3c3fa] clickable" style="left:323px;top:11px;width:36px;height:36px;z-index:2;" onclick="showScreen('profile')"></div>
+        <i class="fas fa-user absolute clickable" style="left:334px;top:22px;font-size:13px;color:#400868;z-index:3;" onclick="showScreen('profile')"></i>
+
+        <!-- Balance card -->
+        <div class="absolute rounded-3xl bg-[#6a0dad]" style="left:15px;top:77px;width:344px;height:152px;z-index:1;"></div>
+        <p class="absolute" style="left:35px;top:98px;color:#e3c3fa;font-size:14px;z-index:2;">Total Balance</p>
+        <p class="absolute font-bold text-white" style="left:34px;top:120px;font-size:30px;z-index:2;">$12,847.52</p>
+        <p class="absolute" style="left:35px;top:170px;color:#c786f6;font-size:14px;z-index:2;">Income</p>
+        <p class="absolute font-bold text-white" style="left:35px;top:190px;font-size:14px;z-index:2;">+$3,240.00</p>
+        <p class="absolute" style="left:269px;top:170px;color:#c786f6;font-size:14px;z-index:2;">Expenses</p>
+        <p class="absolute font-bold text-white" style="left:269px;top:190px;font-size:14px;z-index:2;">-$1,856.32</p>
+
+        <!-- Quick Actions -->
+        <p class="absolute font-bold" style="left:15px;top:247px;font-size:16px;color:#171717;z-index:2;">Quick Actions</p>
+        <button class="absolute rounded-full font-bold text-white flex items-center justify-center" style="left:15px;top:281px;width:166px;height:44px;background:#6a0dad;font-size:16px;z-index:2;" onclick="showScreen('transfer')">Send Money</button>
+        <button class="absolute rounded-full font-bold flex items-center justify-center" style="left:193px;top:281px;width:166px;height:44px;background:#e3c3fa;color:#400868;font-size:16px;z-index:2;" onclick="showScreen('cards')">Cards</button>
+
+        <!-- Savings Goals -->
+        <div class="absolute rounded-3xl bg-white border border-[#e3c3fa]" style="left:15px;top:341px;width:344px;height:147px;z-index:1;"></div>
+        <p class="absolute font-bold" style="left:32px;top:360px;font-size:16px;color:#171717;z-index:2;">Savings Goals</p>
+        <p class="absolute font-bold" style="left:289px;top:361px;font-size:14px;color:#6a0dad;z-index:2;">View All</p>
+        <p class="absolute" style="left:33px;top:395px;font-size:14px;color:#171717;z-index:2;">Vacation Fund</p>
+        <p class="absolute" style="left:258px;top:395px;font-size:12px;color:#525252;z-index:2;">$2,450 / $5,000</p>
+        <div class="absolute rounded-full bg-[#e3c3fa]" style="left:33px;top:418px;width:309px;height:8px;z-index:2;"></div>
+        <div class="absolute rounded-full bg-[#6a0dad]" style="left:33px;top:418px;width:152px;height:8px;z-index:3;"></div>
+        <p class="absolute" style="left:33px;top:439px;font-size:14px;color:#171717;z-index:2;">Emergency Fund</p>
+        <p class="absolute" style="left:251px;top:439px;font-size:12px;color:#525252;z-index:2;">$8,200 / $10,000</p>
+        <div class="absolute rounded-full bg-[#e3c3fa]" style="left:33px;top:462px;width:309px;height:8px;z-index:2;"></div>
+        <div class="absolute rounded-full bg-[#6a0dad]" style="left:33px;top:462px;width:253px;height:8px;z-index:3;"></div>
+
+        <!-- Recent Activity -->
+        <div class="absolute rounded-3xl bg-white border border-[#e3c3fa]" style="left:15px;top:503px;width:344px;height:241px;z-index:1;"></div>
+        <p class="absolute font-bold" style="left:33px;top:523px;font-size:16px;color:#171717;z-index:2;">Recent Activity</p>
+        <p class="absolute font-bold" style="left:297px;top:524px;font-size:14px;color:#6a0dad;z-index:2;">See All</p>
+
+        <div class="absolute rounded-full bg-[#e3c3fa]" style="left:33px;top:564px;width:40px;height:40px;z-index:2;"></div>
+        <i class="fas fa-shopping-bag absolute" style="left:46px;top:577px;font-size:14px;color:#6a0dad;z-index:3;"></i>
+        <p class="absolute font-bold" style="left:85px;top:568px;font-size:14px;color:#171717;z-index:2;">Target</p>
+        <p class="absolute" style="left:85px;top:586px;font-size:12px;color:#737373;z-index:2;">Shopping</p>
+        <p class="absolute font-bold" style="left:282px;top:576px;font-size:14px;color:#171717;z-index:2;">-$124.50</p>
+        <div style="position:absolute;left:33px;top:613px;width:309px;height:1px;background:#e3c3fa;z-index:2;"></div>
+
+        <div class="absolute rounded-full bg-[#e3c3fa]" style="left:33px;top:622px;width:40px;height:40px;z-index:2;"></div>
+        <i class="fas fa-briefcase absolute" style="left:45px;top:634px;font-size:15px;color:#6a0dad;z-index:3;"></i>
+        <p class="absolute font-bold" style="left:85px;top:625px;font-size:14px;color:#171717;z-index:2;">Salary Deposit</p>
+        <p class="absolute" style="left:85px;top:644px;font-size:12px;color:#737373;z-index:2;">Income</p>
+        <p class="absolute font-bold" style="left:270px;top:633px;font-size:14px;color:#16a34a;z-index:2;">+$3,240.00</p>
+        <div style="position:absolute;left:33px;top:671px;width:309px;height:1px;background:#e3c3fa;z-index:2;"></div>
+
+        <div class="absolute rounded-full bg-[#e3c3fa]" style="left:33px;top:679px;width:40px;height:40px;z-index:2;"></div>
+        <i class="fas fa-utensils absolute" style="left:46px;top:692px;font-size:13px;color:#6a0dad;z-index:3;"></i>
+        <p class="absolute font-bold" style="left:85px;top:682px;font-size:14px;color:#171717;z-index:2;">Chipotle</p>
+        <p class="absolute" style="left:85px;top:701px;font-size:12px;color:#737373;z-index:2;">Food &amp; Dining</p>
+        <p class="absolute font-bold" style="left:290px;top:690px;font-size:14px;color:#171717;z-index:2;">-$18.75</p>
+
+        <!-- Finance Tools -->
+        <div class="absolute rounded-3xl bg-white border border-[#e3c3fa]" style="left:15px;top:760px;width:344px;height:175px;z-index:1;"></div>
+        <p class="absolute font-bold" style="left:33px;top:780px;font-size:16px;color:#171717;z-index:2;">Finance Tools</p>
+
+        <div class="absolute rounded-2xl bg-[#f4f4f9] clickable" style="left:33px;top:813px;width:95px;height:104px;z-index:2;" onclick="showScreen('cards')"></div>
+        <div class="absolute rounded-full bg-[#e3c3fa]" style="left:60px;top:825px;width:40px;height:40px;z-index:3;"></div>
+        <i class="fas fa-credit-card absolute clickable" style="left:71px;top:836px;font-size:16px;color:#6a0dad;z-index:4;" onclick="showScreen('cards')"></i>
+        <p class="absolute text-center" style="left:45px;top:873px;width:71px;font-size:12px;color:#171717;z-index:3;">Card Management</p>
+
+        <div class="absolute rounded-2xl bg-[#f4f4f9]" style="left:140px;top:813px;width:95px;height:104px;z-index:2;"></div>
+        <div class="absolute rounded-full bg-[#e3c3fa]" style="left:167px;top:825px;width:40px;height:40px;z-index:3;"></div>
+        <i class="fas fa-chart-pie absolute" style="left:178px;top:836px;font-size:16px;color:#6a0dad;z-index:4;"></i>
+        <p class="absolute text-center" style="left:150px;top:873px;width:70px;font-size:12px;color:#171717;z-index:3;">Analytics</p>
+
+        <div class="absolute rounded-2xl bg-[#f4f4f9]" style="left:246px;top:813px;width:95px;height:104px;z-index:2;"></div>
+        <div class="absolute rounded-full bg-[#e3c3fa]" style="left:274px;top:825px;width:40px;height:40px;z-index:3;"></div>
+        <i class="fas fa-receipt absolute" style="left:286px;top:839px;font-size:12px;color:#6a0dad;z-index:4;"></i>
+        <p class="absolute text-center" style="left:258px;top:873px;width:60px;font-size:12px;color:#171717;z-index:3;">Bills</p>
+
+        <!-- Bottom nav -->
+        <div style="position:absolute;left:0;top:950px;width:375px;height:1px;background:#262626;z-index:2;"></div>
+        <i class="fas fa-home absolute clickable text-white" style="left:65px;top:970px;font-size:24px;z-index:3;" onclick="showScreen('dashboard')"></i>
+        <i class="fas fa-credit-card absolute clickable" style="left:176px;top:970px;font-size:22px;color:#a3a3a3;z-index:3;" onclick="showScreen('cards')"></i>
+        <i class="fas fa-user absolute clickable" style="left:287px;top:973px;font-size:20px;color:#a3a3a3;z-index:3;" onclick="showScreen('profile')"></i>
+      </div>
+      <!-- END DASHBOARD -->
+
+
+      <!-- ═══════════════════════════════════════
+           TRANSFER MONEY
+      ═══════════════════════════════════════ -->
+      <div id="screen-transfer" class="screen" style="height:1093px;">
+        <div class="header-bg"></div>
+        <div class="nav-bg" style="top:1027px;height:66px;"></div>
+
+        <div style="position:absolute;left:0;top:61px;width:375px;height:1px;background:#550a8a;z-index:2;"></div>
+        <i class="fas fa-credit-card text-white absolute" style="left:15px;top:18px;font-size:18px;z-index:2;"></i>
+        <i class="fas fa-wallet text-white absolute" style="left:132px;top:20px;font-size:16px;z-index:2;"></i>
+        <p class="absolute font-bold text-white" style="left:156px;top:18px;font-size:18px;font-family:Roboto;z-index:2;">FlexFund</p>
+        <div class="absolute rounded-full bg-[#e3c3fa] clickable" style="left:323px;top:11px;width:36px;height:36px;z-index:2;" onclick="showScreen('profile')"></div>
+        <i class="fas fa-user absolute clickable" style="left:334px;top:22px;font-size:13px;color:#400868;z-index:3;" onclick="showScreen('profile')"></i>
+
+        <p class="absolute font-bold" style="left:15px;top:82px;font-size:20px;color:#171717;z-index:2;">Send Money</p>
+
+        <!-- Recipients -->
+        <div class="absolute rounded-3xl bg-white border border-[#e3c3fa]" style="left:15px;top:125px;width:344px;height:166px;z-index:1;"></div>
+        <p class="absolute" style="left:33px;top:143px;font-size:14px;color:#525252;z-index:2;">Select Recipient</p>
+
+        <div class="absolute rounded-full recipient-circle clickable" id="rc-marcus" style="left:37px;top:174px;width:56px;height:56px;background:#e3c3fa;z-index:2;" onclick="selectRecipient('marcus')"></div>
+        <p class="absolute font-bold" style="left:51px;top:190px;font-size:18px;color:#400868;z-index:3;">MR</p>
+        <p class="absolute font-bold text-center" style="left:44px;top:234px;width:41px;font-size:12px;color:#171717;z-index:2;">Marcus</p>
+        <p class="absolute" style="left:50px;top:251px;font-size:10px;color:#737373;z-index:2;">••4821</p>
+
+        <div class="absolute rounded-full recipient-circle clickable" id="rc-sarah" style="left:117px;top:174px;width:56px;height:56px;background:#c786f6;z-index:2;" onclick="selectRecipient('sarah')"></div>
+        <p class="absolute font-bold text-white" style="left:134px;top:190px;font-size:18px;z-index:3;">SL</p>
+        <p class="absolute font-bold text-center" style="left:129px;top:234px;width:32px;font-size:12px;color:#171717;z-index:2;">Sarah</p>
+        <p class="absolute" style="left:130px;top:251px;font-size:10px;color:#737373;z-index:2;">••7392</p>
+
+        <div class="absolute rounded-full recipient-circle clickable" id="rc-james" style="left:197px;top:174px;width:56px;height:56px;background:#ab4af1;z-index:2;" onclick="selectRecipient('james')"></div>
+        <p class="absolute font-bold text-white" style="left:214px;top:190px;font-size:18px;z-index:3;">JT</p>
+        <p class="absolute font-bold text-center" style="left:207px;top:234px;width:36px;font-size:12px;color:#171717;z-index:2;">James</p>
+        <p class="absolute" style="left:210px;top:251px;font-size:10px;color:#737373;z-index:2;">••1056</p>
+
+        <div class="absolute rounded-full recipient-circle clickable" id="rc-kim" style="left:277px;top:174px;width:56px;height:56px;background:#e3c3fa;z-index:2;" onclick="selectRecipient('kim')"></div>
+        <p class="absolute font-bold" style="left:291px;top:190px;font-size:18px;color:#400868;z-index:3;">KW</p>
+        <p class="absolute font-bold text-center" style="left:294px;top:234px;width:22px;font-size:12px;color:#171717;z-index:2;">Kim</p>
+        <p class="absolute" style="left:290px;top:251px;font-size:10px;color:#737373;z-index:2;">••8834</p>
+
+        <!-- Amount -->
+        <div class="absolute rounded-2xl bg-white border border-[#c786f6]" style="left:15px;top:306px;width:344px;height:127px;z-index:1;"></div>
+        <p class="absolute" style="left:33px;top:325px;font-size:14px;color:#525252;z-index:2;">Amount</p>
+        <p class="absolute font-bold" style="left:112px;top:352px;font-size:30px;color:#6a0dad;z-index:2;">$</p>
+        <input id="amount-input" type="text" placeholder="250.00" style="position:absolute;left:134px;top:351px;width:128px;height:40px;font-size:36px;color:#171717;font-family:Roboto;text-align:center;background:transparent;border:none;outline:none;z-index:3;" />
+        <p class="absolute text-center" style="left:111px;top:399px;width:153px;font-size:12px;color:#737373;z-index:2;">Available balance: $3,847.52</p>
+
+        <!-- Note -->
+        <div class="absolute rounded-2xl bg-white border border-[#e3c3fa]" style="left:15px;top:449px;width:344px;height:109px;z-index:1;"></div>
+        <p class="absolute" style="left:33px;top:467px;font-size:14px;color:#525252;z-index:2;">Add a note (optional)</p>
+        <input type="text" placeholder="e.g. Dinner last Friday" style="position:absolute;left:33px;top:494px;width:309px;height:47px;background:#f4f4f9;border:1px solid #e3c3fa;border-radius:12px;padding:0 10px;font-size:14px;color:#94a3b8;font-family:Roboto;outline:none;z-index:2;" />
+
+        <!-- Bank account -->
+        <div class="absolute rounded-2xl bg-white border border-[#e3c3fa]" style="left:15px;top:574px;width:344px;height:230px;z-index:1;"></div>
+        <p class="absolute font-bold" style="left:32px;top:592px;font-size:14px;color:#171717;z-index:2;">Send to Bank Account</p>
+        <i class="fas fa-chevron-down absolute" style="left:329px;top:595px;font-size:12px;color:#6a0dad;z-index:2;"></i>
+        <input type="text" placeholder="Account holder name" style="position:absolute;left:33px;top:623px;width:309px;height:47px;background:#f4f4f9;border:1px solid #e3c3fa;border-radius:12px;padding:0 10px;font-size:14px;color:#94a3b8;font-family:Roboto;outline:none;z-index:2;" />
+        <input type="text" placeholder="Routing number" style="position:absolute;left:33px;top:681px;width:309px;height:47px;background:#f4f4f9;border:1px solid #e3c3fa;border-radius:12px;padding:0 10px;font-size:14px;color:#94a3b8;font-family:Roboto;outline:none;z-index:2;" />
+        <input type="text" placeholder="Account number" style="position:absolute;left:33px;top:740px;width:309px;height:47px;background:#f4f4f9;border:1px solid #e3c3fa;border-radius:12px;padding:0 10px;font-size:14px;color:#94a3b8;font-family:Roboto;outline:none;z-index:2;" />
+
+        <!-- Security note -->
+        <div class="absolute rounded-2xl bg-[#f1e1fd]" style="left:15px;top:820px;width:344px;height:76px;z-index:1;"></div>
+        <i class="fas fa-shield-alt absolute" style="left:27px;top:840px;font-size:16px;color:#6a0dad;z-index:2;"></i>
+        <p class="absolute font-bold" style="left:57px;top:832px;font-size:12px;color:#400868;z-index:2;">Secure &amp; Fast Transfer</p>
+        <p class="absolute" style="left:57px;top:851px;width:291px;font-size:12px;color:#550a8a;line-height:1.4;z-index:2;">Transfers arrive instantly. No fees for FlexFund users. Bank transfers may take 1-3 business days.</p>
+
+        <!-- CTA -->
+        <button id="send-btn" class="absolute rounded-full font-bold text-white flex items-center justify-center" style="left:15px;top:915px;width:344px;height:60px;background:#6a0dad;font-size:18px;z-index:2;" onclick="handleSend()">Send Money</button>
+        <p class="absolute font-bold text-center clickable" style="left:0;top:989px;width:375px;font-size:14px;color:#6a0dad;z-index:2;" onclick="showScreen('dashboard')">Cancel</p>
+
+        <!-- Bottom nav -->
+        <div style="position:absolute;left:0;top:1027px;width:375px;height:1px;background:#262626;z-index:2;"></div>
+        <i class="fas fa-home absolute clickable text-white" style="left:65px;top:1047px;font-size:24px;z-index:3;" onclick="showScreen('dashboard')"></i>
+        <i class="fas fa-credit-card absolute clickable" style="left:176px;top:1047px;font-size:22px;color:#a3a3a3;z-index:3;" onclick="showScreen('cards')"></i>
+        <i class="fas fa-user absolute clickable" style="left:287px;top:1050px;font-size:20px;color:#a3a3a3;z-index:3;" onclick="showScreen('profile')"></i>
+      </div>
+      <!-- END TRANSFER MONEY -->
+
+
+      <!-- ═══════════════════════════════════════
+           CARD MANAGEMENT
+      ═══════════════════════════════════════ -->
+      <div id="screen-cards" class="screen" style="height:1033px;">
+        <div class="header-bg"></div>
+        <div class="nav-bg" style="top:968px;height:65px;"></div>
+
+        <!-- Card shadow layers -->
+        <div class="absolute rounded-3xl" style="left:31px;top:149px;width:312px;height:144px;border:1px solid #e3c3fa;background:transparent;box-shadow:0 8px 20px rgba(106,13,173,0.08);z-index:1;"></div>
+        <div class="absolute rounded-3xl" style="left:23px;top:137px;width:328px;height:160px;border:1px solid #c786f6;background:transparent;z-index:2;"></div>
+
+        <!-- Header -->
+        <div style="position:absolute;left:0;top:61px;width:375px;height:1px;background:#550a8a;z-index:3;"></div>
+        <i class="fas fa-credit-card text-white absolute" style="left:15px;top:18px;font-size:18px;z-index:4;"></i>
+        <i class="fas fa-wallet text-white absolute" style="left:132px;top:20px;font-size:16px;z-index:4;"></i>
+        <p class="absolute font-bold text-white" style="left:156px;top:18px;font-size:18px;font-family:Roboto;z-index:4;">FlexFund</p>
+        <div class="absolute rounded-full bg-[#e3c3fa] clickable" style="left:323px;top:11px;width:36px;height:36px;z-index:4;" onclick="showScreen('profile')"></div>
+        <i class="fas fa-user absolute clickable" style="left:334px;top:22px;font-size:13px;color:#400868;z-index:5;" onclick="showScreen('profile')"></i>
+        <p class="absolute font-bold" style="left:15px;top:82px;font-size:20px;color:#171717;z-index:4;">My Cards</p>
+
+        <!-- Credit card -->
+        <div class="absolute rounded-3xl" style="left:15px;top:125px;width:344px;height:195px;background:linear-gradient(135deg,#6a0dad,#9c27b0 50%,#8f12e9);z-index:3;"></div>
+        <i class="fas fa-wifi text-white absolute" style="left:34px;top:146px;font-size:24px;z-index:4;"></i>
+        <p class="absolute font-bold text-white" style="left:306px;top:147px;font-size:14px;z-index:4;">VISA</p>
+        <p class="absolute text-white" style="left:37px;top:208px;font-size:18px;letter-spacing:2px;z-index:4;">•••• •••• •••• 4829</p>
+        <p class="absolute" style="left:36px;top:258px;font-size:12px;color:#e3c3fa;z-index:4;">Card Holder</p>
+        <p class="absolute font-bold text-white" style="left:36px;top:279px;font-size:14px;z-index:4;">Marcus Chen</p>
+        <p class="absolute text-right" style="left:298px;top:258px;width:39px;font-size:12px;color:#e3c3fa;z-index:4;">Expires</p>
+        <p class="absolute font-bold text-white text-right" style="left:300px;top:279px;width:38px;font-size:14px;z-index:4;">09/27</p>
+        <div class="absolute rounded-full" style="left:309px;top:142px;width:32px;height:32px;background:rgba(255,255,255,0.2);z-index:4;"></div>
+
+        <!-- Pagination -->
+        <div class="absolute rounded-full bg-[#6a0dad]" style="left:167px;top:343px;width:8px;height:8px;z-index:3;"></div>
+        <div class="absolute rounded-full bg-[#e3c3fa]" style="left:183px;top:343px;width:8px;height:8px;z-index:3;"></div>
+        <div class="absolute rounded-full bg-[#e3c3fa]" style="left:199px;top:343px;width:8px;height:8px;z-index:3;"></div>
+
+        <!-- Card Controls -->
+        <div class="absolute rounded-3xl bg-white border border-[#e3c3fa]" style="left:15px;top:375px;width:344px;height:200px;z-index:2;"></div>
+        <p class="absolute font-bold" style="left:33px;top:395px;font-size:16px;color:#171717;z-index:3;">Card Controls</p>
+        <div style="position:absolute;left:33px;top:493px;width:309px;height:1px;background:#e3c3fa;z-index:3;"></div>
+
+        <div class="absolute rounded-full bg-[#f1e1fd]" style="left:33px;top:440px;width:40px;height:40px;z-index:3;"></div>
+        <i class="fas fa-snowflake absolute" style="left:46px;top:453px;font-size:13px;color:#6a0dad;z-index:4;"></i>
+        <p class="absolute font-bold" style="left:85px;top:444px;font-size:14px;color:#171717;z-index:3;">Freeze Card</p>
+        <p class="absolute" style="left:85px;top:462px;width:190px;font-size:12px;color:#737373;z-index:3;">Temporarily disable all transactions</p>
+        <input type="checkbox" role="switch" id="freeze-toggle" style="position:absolute;left:293px;top:448px;z-index:4;" />
+
+        <div class="absolute rounded-full bg-[#f1e1fd]" style="left:33px;top:506px;width:40px;height:40px;z-index:3;"></div>
+        <i class="fas fa-key absolute" style="left:45px;top:518px;font-size:14px;color:#6a0dad;z-index:4;"></i>
+        <p class="absolute font-bold" style="left:85px;top:509px;font-size:14px;color:#171717;z-index:3;">Change PIN</p>
+        <p class="absolute" style="left:85px;top:528px;font-size:12px;color:#737373;z-index:3;">Set or update your card PIN</p>
+        <button class="absolute rounded-full font-bold flex items-center justify-center" style="left:268px;top:510px;width:74px;height:32px;background:#e3c3fa;color:#400868;font-size:12px;z-index:4;" onclick="showToast('PIN change coming soon!')">Change</button>
+
+        <!-- Spending Limits -->
+        <div class="absolute rounded-3xl bg-white border border-[#e3c3fa]" style="left:15px;top:591px;width:344px;height:267px;z-index:2;"></div>
+        <p class="absolute font-bold" style="left:32px;top:611px;font-size:16px;color:#171717;z-index:3;">Spending Limits</p>
+        <p class="absolute" style="left:33px;top:645px;font-size:14px;color:#404040;z-index:3;">Daily Spending</p>
+        <p class="absolute font-bold" style="left:297px;top:645px;font-size:14px;color:#6a0dad;z-index:3;">$2,500</p>
+        <div class="absolute rounded-full bg-[#e3c3fa]" style="left:33px;top:672px;width:309px;height:8px;z-index:3;"></div>
+        <div class="absolute rounded-full bg-[#6a0dad]" style="left:33px;top:672px;width:139px;height:8px;z-index:4;"></div>
+        <p class="absolute" style="left:32px;top:684px;font-size:12px;color:#737373;z-index:3;">$1,125 of $2,500 used today</p>
+
+        <p class="absolute" style="left:33px;top:717px;font-size:14px;color:#404040;z-index:3;">ATM Withdrawal</p>
+        <p class="absolute font-bold" style="left:309px;top:717px;font-size:14px;color:#6a0dad;z-index:3;">$500</p>
+        <div class="absolute rounded-full bg-[#e3c3fa]" style="left:33px;top:744px;width:309px;height:8px;z-index:3;"></div>
+        <div class="absolute rounded-full bg-[#6a0dad]" style="left:33px;top:744px;width:62px;height:8px;z-index:4;"></div>
+        <p class="absolute" style="left:32px;top:756px;font-size:12px;color:#737373;z-index:3;">$100 of $500 used today</p>
+        <i class="fas fa-info-circle absolute" style="left:33px;top:797px;font-size:12px;color:#6a0dad;z-index:3;"></i>
+        <p class="absolute" style="left:52px;top:784px;width:290px;font-size:12px;color:#737373;line-height:1.5;z-index:3;">Limits reset daily at midnight. Adjust in settings for higher amounts.</p>
+
+        <!-- Transaction History -->
+        <div class="absolute rounded-3xl bg-white border border-[#e3c3fa] clickable" style="left:15px;top:873px;width:344px;height:75px;z-index:2;" onclick="showToast('Transaction history coming soon!')"></div>
+        <div class="absolute rounded-full bg-[#f1e1fd]" style="left:33px;top:890px;width:40px;height:40px;z-index:3;"></div>
+        <i class="fas fa-receipt absolute" style="left:47px;top:904px;font-size:12px;color:#6a0dad;z-index:4;"></i>
+        <p class="absolute font-bold" style="left:85px;top:894px;font-size:14px;color:#171717;z-index:3;">Transaction History</p>
+        <p class="absolute" style="left:85px;top:912px;font-size:12px;color:#737373;z-index:3;">View all card transactions</p>
+        <i class="fas fa-chevron-right absolute" style="left:331px;top:905px;font-size:12px;color:#6a0dad;z-index:3;"></i>
+
+        <!-- Bottom nav -->
+        <div style="position:absolute;left:0;top:968px;width:375px;height:1px;background:#262626;z-index:3;"></div>
+        <i class="fas fa-home absolute clickable text-white" style="left:65px;top:987px;font-size:24px;z-index:4;" onclick="showScreen('dashboard')"></i>
+        <i class="fas fa-credit-card absolute clickable" style="left:176px;top:987px;font-size:22px;color:#a3a3a3;z-index:4;" onclick="showScreen('cards')"></i>
+        <i class="fas fa-user absolute clickable" style="left:287px;top:990px;font-size:20px;color:#a3a3a3;z-index:4;" onclick="showScreen('profile')"></i>
+      </div>
+      <!-- END CARD MANAGEMENT -->
+
+
+      <!-- ═══════════════════════════════════════
+           PROFILE & SETTINGS
+      ═══════════════════════════════════════ -->
+      <div id="screen-profile" class="screen" style="height:1258px;">
+        <div class="header-bg"></div>
+        <div class="nav-bg" style="top:1192px;height:66px;"></div>
+
+        <div style="position:absolute;left:0;top:61px;width:375px;height:1px;background:#550a8a;z-index:2;"></div>
+        <i class="fas fa-arrow-left text-white absolute clickable" style="left:15px;top:20px;font-size:16px;z-index:2;" onclick="showScreen('dashboard')"></i>
+        <i class="fas fa-wallet text-white absolute" style="left:130px;top:20px;font-size:16px;z-index:2;"></i>
+        <p class="absolute font-bold text-white" style="left:154px;top:18px;font-size:18px;font-family:Roboto;z-index:2;">FlexFund</p>
+        <div class="absolute rounded-full bg-[#e3c3fa]" style="left:323px;top:11px;width:36px;height:36px;z-index:2;"></div>
+        <i class="fas fa-user absolute" style="left:334px;top:22px;font-size:13px;color:#400868;z-index:3;"></i>
+
+        <!-- Profile card -->
+        <div class="absolute rounded-3xl bg-white border border-[#e3c3fa]" style="left:15px;top:81px;width:344px;height:123px;z-index:1;"></div>
+        <div class="absolute rounded-full bg-[#6a0dad]" style="left:37px;top:110px;width:64px;height:64px;z-index:2;"></div>
+        <p class="absolute font-bold text-white" style="left:52px;top:127px;font-size:24px;z-index:3;">MR</p>
+        <p class="absolute font-bold" style="left:117px;top:104px;font-size:18px;color:#171717;z-index:2;">Marcus Rodriguez</p>
+        <p class="absolute" style="left:117px;top:131px;font-size:14px;color:#525252;z-index:2;">marcus.rodriguez@email.com</p>
+        <p class="absolute font-bold text-center" style="left:130px;top:162px;font-size:12px;color:#400868;z-index:2;">Premium Member</p>
+
+        <!-- Security -->
+        <div class="absolute rounded-3xl bg-white border border-[#e3c3fa]" style="left:15px;top:223px;width:344px;height:255px;z-index:1;"></div>
+        <i class="fas fa-shield-alt absolute" style="left:33px;top:243px;font-size:13px;color:#6a0dad;z-index:2;"></i>
+        <p class="absolute font-bold" style="left:54px;top:242px;font-size:14px;color:#6a0dad;z-index:2;">Security</p>
+        <div style="position:absolute;left:33px;top:320px;width:309px;height:1px;background:#e3c3fa;z-index:2;"></div>
+
+        <i class="fas fa-fingerprint absolute" style="left:33px;top:288px;font-size:15px;color:#525252;z-index:2;"></i>
+        <p class="absolute" style="left:61px;top:288px;font-size:14px;color:#171717;z-index:2;">Biometric Login</p>
+        <input type="checkbox" role="switch" checked id="biometric-toggle" style="position:absolute;left:293px;top:284px;z-index:3;" />
+
+        <div style="position:absolute;left:33px;top:367px;width:309px;height:1px;background:#e3c3fa;z-index:2;"></div>
+        <i class="fas fa-lock absolute" style="left:33px;top:337px;font-size:13px;color:#525252;z-index:2;"></i>
+        <p class="absolute" style="left:59px;top:335px;font-size:14px;color:#171717;z-index:2;">Change Password</p>
+        <i class="fas fa-chevron-right absolute" style="left:333px;top:340px;font-size:10px;color:#a3a3a3;z-index:2;"></i>
+
+        <div style="position:absolute;left:33px;top:416px;width:309px;height:1px;background:#e3c3fa;z-index:2;"></div>
+        <i class="fas fa-mobile-screen absolute" style="left:33px;top:386px;font-size:13px;color:#525252;z-index:2;"></i>
+        <p class="absolute" style="left:55px;top:382px;font-size:14px;color:#171717;z-index:2;">Two-Factor Authentication</p>
+        <input type="checkbox" role="switch" checked id="twofa-toggle" style="position:absolute;left:293px;top:379px;z-index:3;" />
+
+        <i class="fas fa-history absolute" style="left:33px;top:430px;font-size:15px;color:#525252;z-index:2;"></i>
+        <p class="absolute" style="left:61px;top:429px;font-size:14px;color:#171717;z-index:2;">Login History</p>
+        <i class="fas fa-chevron-right absolute" style="left:333px;top:434px;font-size:10px;color:#a3a3a3;z-index:2;"></i>
+
+        <!-- Notifications -->
+        <div class="absolute rounded-3xl bg-white border border-[#e3c3fa]" style="left:15px;top:493px;width:344px;height:263px;z-index:1;"></div>
+        <i class="fas fa-bell absolute" style="left:33px;top:515px;font-size:13px;color:#6a0dad;z-index:2;"></i>
+        <p class="absolute font-bold" style="left:52px;top:512px;font-size:14px;color:#6a0dad;z-index:2;">Notifications</p>
+
+        <div style="position:absolute;left:33px;top:592px;width:309px;height:1px;background:#e3c3fa;z-index:2;"></div>
+        <i class="fas fa-paper-plane absolute" style="left:33px;top:559px;font-size:15px;color:#525252;z-index:2;"></i>
+        <p class="absolute" style="left:61px;top:558px;font-size:14px;color:#171717;z-index:2;">Push Alerts</p>
+        <input type="checkbox" role="switch" checked style="position:absolute;left:293px;top:555px;z-index:3;" />
+
+        <div style="position:absolute;left:33px;top:641px;width:309px;height:1px;background:#e3c3fa;z-index:2;"></div>
+        <i class="fas fa-calendar-check absolute" style="left:33px;top:609px;font-size:13px;color:#525252;z-index:2;"></i>
+        <p class="absolute" style="left:59px;top:607px;font-size:14px;color:#171717;z-index:2;">Payment Reminders</p>
+        <input type="checkbox" role="switch" checked style="position:absolute;left:293px;top:604px;z-index:3;" />
+
+        <div style="position:absolute;left:33px;top:690px;width:309px;height:1px;background:#e3c3fa;z-index:2;"></div>
+        <i class="fas fa-triangle-exclamation absolute" style="left:33px;top:656px;font-size:16px;color:#525252;z-index:2;"></i>
+        <p class="absolute" style="left:63px;top:656px;font-size:14px;color:#171717;z-index:2;">Security Alerts</p>
+        <input type="checkbox" role="switch" checked style="position:absolute;left:293px;top:653px;z-index:3;" />
+
+        <i class="fas fa-circle-info absolute" style="left:33px;top:706px;font-size:15px;color:#525252;z-index:2;"></i>
+        <p class="absolute" style="left:61px;top:705px;font-size:14px;color:#171717;z-index:2;">Account Updates</p>
+        <input type="checkbox" role="switch" style="position:absolute;left:293px;top:702px;z-index:3;" />
+
+        <!-- Linked Accounts -->
+        <div class="absolute rounded-3xl bg-white border border-[#e3c3fa]" style="left:15px;top:771px;width:344px;height:309px;z-index:1;"></div>
+        <i class="fas fa-building absolute" style="left:33px;top:792px;font-size:13px;color:#6a0dad;z-index:2;"></i>
+        <p class="absolute font-bold" style="left:54px;top:790px;font-size:14px;color:#6a0dad;z-index:2;">Linked Accounts</p>
+
+        <div style="position:absolute;left:33px;top:886px;width:309px;height:1px;background:#e3c3fa;z-index:2;"></div>
+        <div class="absolute rounded-lg" style="left:33px;top:833px;width:40px;height:40px;background:#1a4f8b;z-index:2;"></div>
+        <i class="fas fa-landmark absolute" style="left:46px;top:846px;font-size:13px;color:white;z-index:3;"></i>
+        <p class="absolute font-bold" style="left:85px;top:836px;font-size:14px;color:#171717;z-index:2;">Chase Bank</p>
+        <p class="absolute" style="left:85px;top:855px;font-size:12px;color:#737373;z-index:2;">••••4829</p>
+        <p class="absolute font-bold" style="left:307px;top:845px;font-size:12px;color:#16a34a;z-index:2;">Active</p>
+
+        <div style="position:absolute;left:33px;top:951px;width:309px;height:1px;background:#e3c3fa;z-index:2;"></div>
+        <div class="absolute rounded-lg" style="left:33px;top:898px;width:40px;height:40px;background:#c41230;z-index:2;"></div>
+        <i class="fas fa-building absolute" style="left:46px;top:911px;font-size:13px;color:white;z-index:3;"></i>
+        <p class="absolute font-bold" style="left:85px;top:901px;font-size:14px;color:#171717;z-index:2;">Bank of America</p>
+        <p class="absolute" style="left:85px;top:920px;font-size:12px;color:#737373;z-index:2;">••••7156</p>
+        <p class="absolute font-bold" style="left:307px;top:910px;font-size:12px;color:#16a34a;z-index:2;">Active</p>
+
+        <div class="absolute rounded-lg" style="left:33px;top:963px;width:40px;height:40px;background:#003087;z-index:2;"></div>
+        <i class="fab fa-paypal absolute" style="left:47px;top:978px;font-size:11px;color:white;z-index:3;"></i>
+        <p class="absolute font-bold" style="left:85px;top:966px;font-size:14px;color:#171717;z-index:2;">PayPal</p>
+        <p class="absolute" style="left:85px;top:985px;font-size:12px;color:#737373;z-index:2;">marcus.r@email.com</p>
+        <p class="absolute font-bold" style="left:307px;top:975px;font-size:12px;color:#16a34a;z-index:2;">Active</p>
+
+        <button class="absolute rounded-full font-bold flex items-center justify-center" style="left:33px;top:1027px;width:309px;height:36px;background:#e3c3fa;color:#400868;font-size:14px;z-index:2;">Manage Accounts</button>
+
+        <button class="absolute rounded-full font-bold text-white flex items-center justify-center" style="left:15px;top:1100px;width:344px;height:56px;background:#0a0a0a;font-size:16px;z-index:2;" onclick="showScreen('dashboard')">Log Out</button>
+
+        <!-- Bottom nav -->
+        <div style="position:absolute;left:0;top:1192px;width:375px;height:1px;background:#262626;z-index:2;"></div>
+        <i class="fas fa-home absolute clickable" style="left:65px;top:1212px;font-size:24px;color:#a3a3a3;z-index:3;" onclick="showScreen('dashboard')"></i>
+        <i class="fas fa-credit-card absolute clickable" style="left:176px;top:1212px;font-size:22px;color:#a3a3a3;z-index:3;" onclick="showScreen('cards')"></i>
+        <i class="fas fa-user absolute clickable text-white" style="left:287px;top:1215px;font-size:20px;z-index:3;" onclick="showScreen('profile')"></i>
+      </div>
+      <!-- END PROFILE & SETTINGS -->
+
+    </div><!-- end phone-viewport -->
+  </div><!-- end phone-wrapper -->
+
+  <div class="pills">
+    <button class="pill active" id="pill-dashboard" onclick="showScreen('dashboard')">Dashboard</button>
+    <button class="pill" id="pill-transfer" onclick="showScreen('transfer')">Transfer Money</button>
+    <button class="pill" id="pill-cards" onclick="showScreen('cards')">Card Management</button>
+    <button class="pill" id="pill-profile" onclick="showScreen('profile')">Profile &amp; Settings</button>
+  </div>
+
+  <div id="toast">✓ Money sent!</div>
+
+  <script>
+    function showScreen(name) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + name).classList.add('active');
+      document.getElementById('phone-viewport').scrollTop = 0;
+      document.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+      document.getElementById('pill-' + name).classList.add('active');
+    }
+
+    function handleSend() {
+      const btn = document.getElementById('send-btn');
+      btn.textContent = '✓ Sent!';
+      btn.style.background = '#16a34a';
+      setTimeout(() => {
+        btn.textContent = 'Send Money';
+        btn.style.background = '#6a0dad';
+        showScreen('dashboard');
+        showToast('Money sent successfully!');
+      }, 700);
+    }
+
+    function selectRecipient(id) {
+      document.querySelectorAll('.recipient-circle').forEach(el => {
+        el.style.outline = 'none';
+        el.style.outlineOffset = '0';
+      });
+      const el = document.getElementById('rc-' + id);
+      if (el) {
+        el.style.outline = '3px solid #6a0dad';
+        el.style.outlineOffset = '3px';
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+  </script>
+</body>
+</html>
